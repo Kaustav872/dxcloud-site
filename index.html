@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dXCloud — Decentralized, end-to-end encrypted backup</title>
+<meta name="description" content="dXCloud encrypts your files on your device, splits them into redundant shards, and distributes them across a peer-to-peer network. No central server holds your data — only you hold the keys. Coming soon." />
+
+<!-- Social preview. Re-upload your icon as dxcloud-icon-512.png in this repo and the link preview (LinkedIn, etc.) will use it. -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="dXCloud — Your cloud, decentralized" />
+<meta property="og:description" content="End-to-end encrypted, peer-to-peer backup for Android. No central server. No accounts. Only you hold the keys." />
+<meta property="og:image" content="dxcloud-icon-512.png" />
+<meta property="og:url" content="https://dxcloudnet.xyz/" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A14'/%3E%3Cg stroke='%234FD8E6' stroke-width='1.2' fill='none' opacity='0.9'%3E%3Cpath d='M8 19 L14 12 L21 11 L25 17 L19 22 Z'/%3E%3Cpath d='M14 12 L19 22 M21 11 L19 22 M8 19 L21 11'/%3E%3C/g%3E%3Cg fill='%237FA8FF'%3E%3Ccircle cx='8' cy='19' r='1.8'/%3E%3Ccircle cx='14' cy='12' r='1.8'/%3E%3Ccircle cx='21' cy='11' r='1.8'/%3E%3Ccircle cx='25' cy='17' r='1.8'/%3E%3Ccircle cx='19' cy='22' r='1.8'/%3E%3C/g%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+
+<style>
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{
+  --bg:#070A14;--bg-2:#0A0F1E;
+  --surface:rgba(18,26,46,.55);--surface-2:rgba(20,30,54,.78);
+  --border:rgba(125,160,225,.14);--border-2:rgba(130,170,235,.30);
+  --text:#E9EFFB;--dim:#97A5C4;--mute:#5E6E92;
+  --cyan:#4FD8E6;--blue:#4D8CFF;--indigo:#6E6BF6;--violet:#A56BF0;
+  --grad:linear-gradient(100deg,#4FD8E6 0%,#4D8CFF 45%,#9A6BF2 100%);
+  --grad-soft:linear-gradient(100deg,rgba(79,216,230,.16),rgba(154,107,242,.16));
+  --maxw:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Inter",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+
+/* ambient layers */
+#mesh{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.42;pointer-events:none}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(120,160,230,.10) 1px,transparent 1px);background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(135% 95% at 50% 0%,#000 28%,transparent 72%);
+  mask-image:radial-gradient(135% 95% at 50% 0%,#000 28%,transparent 72%)}
+.glow{position:fixed;border-radius:50%;filter:blur(95px);z-index:0;pointer-events:none;opacity:.5}
+.glow.a{top:-12%;left:6%;width:50vw;height:50vw;background:radial-gradient(circle,rgba(77,140,255,.42),transparent 65%)}
+.glow.b{top:18%;right:-10%;width:48vw;height:48vw;background:radial-gradient(circle,rgba(165,107,240,.40),transparent 65%)}
+.glow.c{bottom:-16%;left:28%;width:44vw;height:44vw;background:radial-gradient(circle,rgba(79,216,230,.30),transparent 65%)}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(130% 75% at 50% 4%,transparent 40%,var(--bg) 100%),linear-gradient(180deg,transparent 62%,var(--bg) 100%)}
+.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.04;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;background:var(--grad);box-shadow:0 0 12px rgba(79,200,255,.75)}
+.wrap{position:relative;z-index:2}
+.container{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* type */
+.eyebrow{font-family:"JetBrains Mono",monospace;font-size:.74rem;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan);opacity:.85}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.grad-text{background:linear-gradient(100deg,#4FD8E6,#4D8CFF,#9A6BF2,#4FD8E6);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 9s linear infinite}
+@keyframes flow{to{background-position:280% 0}}
+
+/* nav */
+header{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
+header.scrolled{background:rgba(7,10,20,.72);backdrop-filter:blur(14px);border-bottom-color:var(--border)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;gap:11px;font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:1.18rem;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px;flex:none}
+.nav-links{display:flex;align-items:center;gap:34px}
+.nav-links a{font-size:.92rem;color:var(--dim);transition:color .2s;position:relative}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-5px;width:0;height:1px;background:var(--cyan);transition:width .25s}
+.nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after{width:100%}
+.nav-cta{display:flex;align-items:center;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:"Inter",sans-serif;font-weight:600;font-size:.94rem;padding:11px 20px;border-radius:11px;cursor:pointer;border:1px solid transparent;transition:transform .18s,box-shadow .25s,background .2s,border-color .2s;position:relative;overflow:hidden}
+.btn-primary{color:#04111C;background:var(--grad);box-shadow:0 8px 30px -10px rgba(79,140,255,.6)}
+.btn-primary::after{content:"";position:absolute;top:0;left:-130%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);transition:left .6s ease}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 40px -10px rgba(120,140,255,.7)}
+.btn-primary:hover::after{left:150%}
+.btn-ghost{color:var(--text);border-color:var(--border-2);background:rgba(255,255,255,.02)}
+.btn-ghost:hover{border-color:var(--cyan);background:rgba(79,216,230,.07)}
+
+/* hero */
+.hero{min-height:100vh;display:flex;align-items:center;padding:120px 0 70px;position:relative}
+.hero .container{width:100%}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:30px;align-items:center}
+.hero-inner{max-width:640px;position:relative;z-index:2}
+.hero-visual{position:relative;height:480px}
+#sphere{position:absolute;inset:0;width:100%;height:100%}
+.pill{display:inline-flex;align-items:center;gap:9px;font-family:"JetBrains Mono",monospace;font-size:.76rem;letter-spacing:.04em;padding:7px 15px;border-radius:999px;border:1px solid var(--border-2);background:var(--surface);color:var(--dim);margin-bottom:28px;backdrop-filter:blur(6px)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(79,216,230,.55)}70%{box-shadow:0 0 0 9px rgba(79,216,230,0)}100%{box-shadow:0 0 0 0 rgba(79,216,230,0)}}
+.hero h1{font-size:clamp(2.7rem,6.6vw,5.4rem);margin:16px 0 26px}
+.dec{display:inline-block}
+.hero .sub{font-size:clamp(1.05rem,1.6vw,1.26rem);color:var(--dim);max-width:560px;margin-bottom:36px}
+.hero .sub b{color:var(--text);font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:32px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-family:"JetBrains Mono",monospace;font-size:.76rem;letter-spacing:.02em;color:var(--dim);padding:6px 13px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.015)}
+.chip span{color:var(--cyan);margin-right:7px}
+
+/* sections */
+section{position:relative;z-index:2}
+.block{padding:clamp(5rem,10vw,8.5rem) 0}
+.head{max-width:680px;margin-bottom:58px}
+.head h2{font-size:clamp(1.95rem,4vw,3rem);margin:14px 0 16px}
+.head p{color:var(--dim);font-size:1.06rem}
+
+/* hud frame */
+.hud{position:relative}
+.hud::before,.hud::after{content:"";position:absolute;width:20px;height:20px;border:1.5px solid var(--cyan);opacity:.55;pointer-events:none}
+.hud::before{top:16px;left:16px;border-right:0;border-bottom:0}
+.hud::after{bottom:16px;right:16px;border-left:0;border-top:0}
+
+/* glowing animated border */
+.glowframe::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:conic-gradient(from var(--a),transparent 0deg,var(--cyan) 70deg,var(--violet) 150deg,transparent 210deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:spin-border 7s linear infinite;opacity:.85;pointer-events:none}
+@keyframes spin-border{to{--a:360deg}}
+
+/* tilt + spotlight */
+.tilt{position:relative;transition:transform .25s ease;transform-style:preserve-3d;will-change:transform}
+.tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),rgba(79,216,230,.15),transparent 60%)}
+.tilt:hover::after{opacity:1}
+
+/* process */
+.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;perspective:1000px}
+.step{position:relative;padding:30px 28px;border-radius:18px;border:1px solid var(--border);background:var(--surface);backdrop-filter:blur(8px);transition:border-color .25s,background .25s}
+.step:hover{border-color:var(--border-2);background:var(--surface-2)}
+.step .num{font-family:"JetBrains Mono",monospace;font-size:.85rem;font-weight:600;letter-spacing:.1em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.step h3{font-size:1.22rem;font-weight:600;margin:14px 0 10px}
+.step p{color:var(--dim);font-size:.98rem}
+.step .ico{position:absolute;top:26px;right:26px;width:30px;height:30px;opacity:.8}
+
+/* pillars */
+.pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;perspective:1000px}
+.pillar{position:relative;padding:30px 28px;border-radius:18px;border:1px solid var(--border);background:var(--surface);backdrop-filter:blur(8px);transition:border-color .25s,background .25s}
+.pillar:hover{border-color:var(--border-2);background:var(--surface-2)}
+.pillar h3{display:flex;align-items:center;gap:12px;font-size:1.15rem;font-weight:600;margin-bottom:12px}
+.pillar h3 .badge{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--grad-soft);border:1px solid var(--border-2);flex:none}
+.pillar h3 .badge svg{width:18px;height:18px}
+.pillar p{color:var(--dim);font-size:.98rem}
+
+/* organizations */
+.org-panel{position:relative;overflow:hidden;border-radius:26px;border:1px solid var(--border-2);background:linear-gradient(155deg,rgba(20,30,56,.85),rgba(12,16,32,.85));padding:clamp(2.4rem,5vw,4rem)}
+.org-panel::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 120% at 100% 0%,rgba(165,107,240,.20),transparent 60%);pointer-events:none}
+.org-panel .inner{position:relative;max-width:760px}
+.org-panel h2{font-size:clamp(1.9rem,3.6vw,2.9rem);margin:16px 0 22px}
+.org-panel p{color:var(--dim);font-size:1.08rem;margin-bottom:30px;max-width:680px}
+.org-chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.org-chips .chip{border-color:var(--border-2);color:var(--text)}
+
+/* founder */
+.founder-card{position:relative;display:flex;gap:36px;align-items:center;padding:clamp(2rem,4vw,3rem);border-radius:22px;border:1px solid var(--border-2);background:linear-gradient(155deg,rgba(20,30,56,.7),rgba(12,16,32,.7));backdrop-filter:blur(8px)}
+.founder-avatar{flex:none;width:104px;height:104px;border-radius:24px;display:grid;place-items:center;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:2.25rem;letter-spacing:.02em;color:#04111C;background:var(--grad);box-shadow:0 14px 40px -12px rgba(110,107,246,.6);position:relative}
+.founder-avatar::after{content:"";position:absolute;inset:-1px;border-radius:24px;border:1px solid rgba(255,255,255,.18)}
+.founder-name{font-size:clamp(1.55rem,3vw,2.05rem);margin:8px 0 5px}
+.founder-role{font-family:"JetBrains Mono",monospace;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+.founder-body p{color:var(--dim);font-size:1.02rem;max-width:560px;margin-bottom:22px}
+.founder-links{display:flex;gap:10px;flex-wrap:wrap}
+.founder-links a{font-family:"JetBrains Mono",monospace;font-size:.82rem;letter-spacing:.02em;color:var(--text);padding:8px 16px;border-radius:9px;border:1px solid var(--border-2);background:rgba(255,255,255,.02);transition:border-color .2s,background .2s,color .2s}
+.founder-links a:hover{border-color:var(--cyan);background:rgba(79,216,230,.08);color:var(--cyan)}
+
+/* specs */
+.specs{border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:rgba(8,12,24,.5)}
+.specs .container{padding-top:54px;padding-bottom:54px}
+.specs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 40px;margin-top:30px}
+.spec{font-family:"JetBrains Mono",monospace}
+.spec .k{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:7px}
+.spec .v{font-size:.99rem;color:var(--text)}
+.spec .v em{color:var(--cyan);font-style:normal}
+
+/* footer */
+footer{position:relative;z-index:2;border-top:1px solid var(--border);padding:60px 0 46px;margin-top:30px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:34px}
+.foot .left{max-width:330px}
+.foot .brand{margin-bottom:14px}
+.foot .left p{color:var(--mute);font-size:.92rem}
+.foot-links{display:flex;gap:46px;flex-wrap:wrap}
+.foot-col h4{font-family:"JetBrains Mono",monospace;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:14px;font-weight:500}
+.foot-col a,.foot-col span{display:block;color:var(--dim);font-size:.92rem;margin-bottom:9px;transition:color .2s}
+.foot-col a:hover{color:var(--cyan)}
+.foot-bottom{margin-top:46px;padding-top:24px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;color:var(--mute);font-size:.84rem;font-family:"JetBrains Mono",monospace}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* responsive */
+@media(max-width:900px){
+  .nav-links{display:none}
+  .hero-grid{grid-template-columns:1fr}
+  .hero-visual{position:absolute;inset:0;height:100%;opacity:.34;z-index:0;pointer-events:none}
+  .steps,.pillars{grid-template-columns:1fr}
+  .specs-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+  .nav-cta .btn-ghost{display:none}
+  .specs-grid{grid-template-columns:1fr}
+  .hero{padding-top:104px}
+  .founder-card{flex-direction:column;text-align:center;align-items:center}
+  .founder-body p{margin-left:auto;margin-right:auto}
+  .founder-links{justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .dot,.grad-text,.glowframe::before,.btn-primary::after{animation:none}
+  #mesh{opacity:.32}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<canvas id="mesh"></canvas>
+<div class="grid-bg"></div>
+<div class="glow a"></div><div class="glow b"></div><div class="glow c"></div>
+<div class="veil"></div>
+<div class="grain"></div>
+
+<div class="wrap">
+<header id="hdr">
+  <div class="container nav">
+    <a class="brand" href="#top" aria-label="dXCloud home">
+      <!-- SWAP: replace this inline SVG with <img src="dxcloud-icon-512.png" width="30" height="30" alt=""> once you re-upload your icon -->
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#0A0F1E"/>
+        <g stroke="#4FD8E6" stroke-width="1.2" opacity=".9"><path d="M8 19 14 12 21 11 25 17 19 22Z"/><path d="M14 12 19 22M21 11 19 22M8 19 21 11"/></g>
+        <g fill="#7FA8FF"><circle cx="8" cy="19" r="1.9"/><circle cx="14" cy="12" r="1.9"/><circle cx="21" cy="11" r="1.9"/><circle cx="25" cy="17" r="1.9"/><circle cx="19" cy="22" r="1.9"/></g>
+      </svg>
+      dXCloud
+    </a>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#why">Why dXCloud</a>
+      <a href="#org">For organizations</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="#how">Learn more</a>
+      <a class="btn btn-primary" href="mailto:dxcloud001@gmail.com?subject=dXCloud%20%E2%80%94%20get%20in%20touch">Get in touch</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-inner">
+          <span class="pill"><span class="dot"></span>Closed beta live — public launch coming soon</span>
+          <div class="eyebrow reveal">Decentralized · Encrypted · Peer-to-peer</div>
+          <h1><span class="dec" data-text="Your cloud,">Your cloud,</span><br><span class="dec grad-text" data-text="decentralized.">decentralized.</span></h1>
+          <p class="sub reveal">dXCloud encrypts your files on your device, splits them into redundant shards, and distributes them across a peer-to-peer network. <b>No central server ever holds your data</b> — and only you hold the keys.</p>
+          <div class="hero-actions reveal">
+            <a class="btn btn-primary" href="mailto:dxcloud001@gmail.com?subject=dXCloud%20%E2%80%94%20get%20in%20touch">Get in touch</a>
+            <a class="btn btn-ghost" href="#how">See how it works</a>
+          </div>
+          <div class="chips reveal">
+            <span class="chip"><span>◆</span>AES-256-GCM</span>
+            <span class="chip"><span>◆</span>Zero-knowledge</span>
+            <span class="chip"><span>◆</span>No accounts</span>
+            <span class="chip"><span>◆</span>Android</span>
+          </div>
+        </div>
+        <div class="hero-visual"><canvas id="sphere"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="block" id="how">
+    <div class="container">
+      <div class="head reveal">
+        <div class="eyebrow">How it works</div>
+        <h2>Four steps. No trust required.</h2>
+        <p>Encryption happens before anything leaves your phone, and the network is built to keep working even as peers come and go.</p>
+      </div>
+      <div class="steps">
+        <div class="step tilt reveal">
+          <div class="num">01</div>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#4FD8E6" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Encrypt on device</h3>
+          <p>Every file is sealed with AES-256-GCM before it ever leaves your phone. The keys live only on your device.</p>
+        </div>
+        <div class="step tilt reveal">
+          <div class="num">02</div>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#6E8BFF" stroke-width="1.6"><path d="M12 3v18M3 7.5 21 16.5M21 7.5 3 16.5"/></svg>
+          <h3>Shard with redundancy</h3>
+          <p>Reed–Solomon (10+4) erasure coding splits each file into pieces — any 10 of 14 rebuild it, so losing peers never loses data.</p>
+        </div>
+        <div class="step tilt reveal">
+          <div class="num">03</div>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#8E7BF6" stroke-width="1.6"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M7.6 7.6 10.6 16M16.4 7.6 13.4 16M8.4 6h7.2"/></svg>
+          <h3>Distribute across peers</h3>
+          <p>Shards travel over encrypted WebRTC channels to a live network of devices. No data center, no central store to breach.</p>
+        </div>
+        <div class="step tilt reveal">
+          <div class="num">04</div>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#A56BF0" stroke-width="1.6"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/></svg>
+          <h3>Restore from anywhere</h3>
+          <p>Your identity is a key pair, recoverable from a single phrase. Sign in on a new phone, pull your shards back, done.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section class="block" id="why">
+    <div class="container">
+      <div class="head reveal">
+        <div class="eyebrow">Why dXCloud</div>
+        <h2>The cloud, rethought from the keys up.</h2>
+        <p>Not privacy by promise — privacy by architecture. The design removes the company from the trust equation entirely.</p>
+      </div>
+      <div class="pillars">
+        <div class="pillar tilt reveal">
+          <h3><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#4FD8E6" stroke-width="1.7"><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/><circle cx="12" cy="12" r="9"/></svg></span>No central server</h3>
+          <p>There's no company-owned vault to breach, subpoena, or shut down. The network has no single point of failure.</p>
+        </div>
+        <div class="pillar tilt reveal">
+          <h3><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#6E8BFF" stroke-width="1.7"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>You hold the keys</h3>
+          <p>Zero-knowledge by architecture, not by policy. We can't read your files because we never hold your keys.</p>
+        </div>
+        <div class="pillar tilt reveal">
+          <h3><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#8E7BF6" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/><path d="M2 4l20 16" opacity=".6"/></svg></span>No accounts, ever</h3>
+          <p>No email, no password, no profile. A recovery phrase is your entire identity — generated on your device.</p>
+        </div>
+        <div class="pillar tilt reveal">
+          <h3><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#A56BF0" stroke-width="1.7"><path d="M4 7h16v10H4z"/><path d="M4 11h16M9 17v3M15 17v3"/></svg></span>Pledge &amp; earn</h3>
+          <p>Contribute a little device storage to the network and earn about 1.5× back as backup space. Storage owned by its users.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOR ORGANIZATIONS -->
+  <section class="block" id="org">
+    <div class="container">
+      <div class="org-panel hud glowframe reveal">
+        <div class="inner">
+          <div class="eyebrow">For organizations</div>
+          <h2>Built for a world that's done trusting single points of failure.</h2>
+          <p>dXCloud's data plane is fully decentralized — encrypted shards live across peers, never in a central honeypot. The only cloud component is a lightweight control plane for peer discovery, so the system is inexpensive to run and scales horizontally. If you're exploring resilient, privacy-by-design storage — for sensitive archives, censorship resistance, or simply removing a vendor from the trust equation — let's talk.</p>
+          <div class="org-chips">
+            <span class="chip">Zero-knowledge</span>
+            <span class="chip">Control-plane only</span>
+            <span class="chip">Horizontally scalable</span>
+            <span class="chip">No central honeypot</span>
+          </div>
+          <a class="btn btn-primary" href="mailto:dxcloud001@gmail.com?subject=dXCloud%20%E2%80%94%20partnership%20%2F%20organization">Talk to us →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOUNDER -->
+  <section class="block" id="founder">
+    <div class="container">
+      <div class="founder-card glowframe reveal">
+        <div class="founder-avatar" aria-hidden="true">KB</div>
+        <div class="founder-body">
+          <div class="eyebrow">Founder</div>
+          <h3 class="founder-name">Kaustav Bora</h3>
+          <div class="founder-role">Founder &amp; Developer</div>
+          <p>dXCloud is designed and built end-to-end by Kaustav — from the on-device encryption and erasure coding to the peer-to-peer network and the backend that ties it all together. One person, one coherent system, built for people who'd rather hold their own keys.</p>
+          <div class="founder-links">
+            <a href="mailto:dxcloud001@gmail.com?subject=dXCloud%20%E2%80%94%20get%20in%20touch">Email</a>
+            <a href="https://github.com/kaustav872" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.linkedin.com/in/kaustav-bora-151424149/" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- SPECS -->
+<section class="specs" id="specs">
+  <div class="container">
+    <div class="eyebrow reveal">Under the hood</div>
+    <div class="specs-grid">
+      <div class="spec reveal"><div class="k">Encryption</div><div class="v"><em>AES-256-GCM</em> · on-device</div></div>
+      <div class="spec reveal"><div class="k">Redundancy</div><div class="v">Reed–Solomon <em>10+4</em></div></div>
+      <div class="spec reveal"><div class="k">Transport</div><div class="v">WebRTC <em>DataChannels</em></div></div>
+      <div class="spec reveal"><div class="k">Identity</div><div class="v">On-device <em>key pair</em></div></div>
+      <div class="spec reveal"><div class="k">Recovery</div><div class="v">Single <em>recovery phrase</em></div></div>
+      <div class="spec reveal"><div class="k">Platform</div><div class="v"><em>Android</em> · more ahead</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="foot">
+      <div class="left">
+        <a class="brand" href="#top">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#0A0F1E"/>
+            <g stroke="#4FD8E6" stroke-width="1.2" opacity=".9"><path d="M8 19 14 12 21 11 25 17 19 22Z"/><path d="M14 12 19 22M21 11 19 22M8 19 21 11"/></g>
+            <g fill="#7FA8FF"><circle cx="8" cy="19" r="1.9"/><circle cx="14" cy="12" r="1.9"/><circle cx="21" cy="11" r="1.9"/><circle cx="25" cy="17" r="1.9"/><circle cx="19" cy="22" r="1.9"/></g>
+          </svg>
+          dXCloud
+        </a>
+        <p>Decentralized, end-to-end encrypted backup for Android. Coming soon to Google Play.</p>
+      </div>
+      <div class="foot-links">
+        <div class="foot-col">
+          <h4>Product</h4>
+          <a href="#how">How it works</a>
+          <a href="#why">Why dXCloud</a>
+          <a href="#specs">Under the hood</a>
+        </div>
+        <div class="foot-col">
+          <h4>Connect</h4>
+          <a href="mailto:dxcloud001@gmail.com?subject=dXCloud">Contact</a>
+          <a href="https://www.linkedin.com/in/kaustav-bora-151424149/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="#org">For organizations</a>
+          <a href="https://kaustav872.github.io/dxcloud-privacy/" target="_blank" rel="noopener">Privacy policy</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 dXCloud</span>
+      <span>Built on a peer-to-peer network</span>
+    </div>
+  </div>
+</footer>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var DPR = Math.min(window.devicePixelRatio||1, 2);
+
+  // scroll progress + sticky nav
+  var hdr=document.getElementById('hdr'), bar=document.getElementById('progress');
+  function onScroll(){
+    var st=window.scrollY||document.documentElement.scrollTop;
+    if(st>24) hdr.classList.add('scrolled'); else hdr.classList.remove('scrolled');
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    bar.style.width=(h>0?(st/h*100):0)+'%';
+  }
+  onScroll(); window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll,{passive:true});
+
+  // reveals
+  var items=document.querySelectorAll('.reveal');
+  if(reduce){ items.forEach(function(el){el.classList.add('in');}); }
+  else if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+    items.forEach(function(el){io.observe(el);});
+  } else { items.forEach(function(el){el.classList.add('in');}); }
+
+  // decrypt headline
+  (function(){
+    var els=document.querySelectorAll('.dec');
+    var charset="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&/<>*=+";
+    function run(el,delay){
+      var fin=el.getAttribute('data-text'), len=fin.length;
+      if(reduce){ el.textContent=fin; return; }
+      var frame=0, rev=0;
+      setTimeout(function(){
+        var iv=setInterval(function(){
+          var out='';
+          for(var i=0;i<len;i++){
+            if(i<rev) out+=fin[i];
+            else if(fin[i]===' ') out+=' ';
+            else out+=charset[(Math.random()*charset.length)|0];
+          }
+          el.textContent=out; frame++;
+          if(frame%2===0) rev++;
+          if(rev>len){ el.textContent=fin; clearInterval(iv); }
+        },42);
+      },delay);
+    }
+    els.forEach(function(el,i){ run(el, 180+i*260); });
+  })();
+
+  // shared glow sprite
+  function makeGlow(){var s=64,c=document.createElement('canvas');c.width=c.height=s;var g=c.getContext('2d');var rg=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);rg.addColorStop(0,'rgba(130,205,255,.95)');rg.addColorStop(.4,'rgba(95,150,255,.35)');rg.addColorStop(1,'rgba(95,150,255,0)');g.fillStyle=rg;g.fillRect(0,0,s,s);return c;}
+  var glow=makeGlow();
+
+  // ---------- ambient mesh ----------
+  (function(){
+    var cv=document.getElementById('mesh'), ctx=cv.getContext('2d');
+    var W,H,nodes=[],shards=[],mouse={x:-9999,y:-9999},raf=null,LINK=150,last=0;
+    function resize(){
+      W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+      var t=Math.round((W*H)/17000);t=Math.max(24,Math.min(t,reduce?36:84));nodes=[];
+      for(var i=0;i<t;i++)nodes.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.2,vy:(Math.random()-.5)*.2});
+    }
+    function spawn(){if(shards.length>5||nodes.length<2)return;var a=nodes[(Math.random()*nodes.length)|0],b=null,bd=LINK;for(var j=0;j<nodes.length;j++){var n=nodes[j];if(n===a)continue;var d=Math.hypot(n.x-a.x,n.y-a.y);if(d<bd){bd=d;b=n;}}if(b)shards.push({a:a,b:b,t:0,sp:.006+Math.random()*.01});}
+    function frame(ts){
+      raf=requestAnimationFrame(frame);ctx.clearRect(0,0,W,H);
+      for(var i=0;i<nodes.length;i++){var n=nodes[i];n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1;var mx=mouse.x-n.x,my=mouse.y-n.y,md=Math.hypot(mx,my);if(md<170){n.x+=mx*.0009*(1-md/170);n.y+=my*.0009*(1-md/170);}}
+      for(var a=0;a<nodes.length;a++){for(var b=a+1;b<nodes.length;b++){var p=nodes[a],q=nodes[b],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<LINK){ctx.strokeStyle='rgba(105,150,235,'+((1-d/LINK)*.45)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}}var n2=nodes[a],cd=Math.hypot(mouse.x-n2.x,mouse.y-n2.y);if(cd<150){ctx.strokeStyle='rgba(79,216,230,'+((1-cd/150)*.5)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(n2.x,n2.y);ctx.lineTo(mouse.x,mouse.y);ctx.stroke();}}
+      for(var k=0;k<nodes.length;k++){var nn=nodes[k];ctx.drawImage(glow,nn.x-8,nn.y-8,16,16);ctx.fillStyle='rgba(190,225,255,.92)';ctx.beginPath();ctx.arc(nn.x,nn.y,1.4,0,6.2832);ctx.fill();}
+      if(ts-last>720){last=ts;spawn();}
+      for(var s=shards.length-1;s>=0;s--){var sh=shards[s];sh.t+=sh.sp;if(sh.t>=1){shards.splice(s,1);continue;}var x=sh.a.x+(sh.b.x-sh.a.x)*sh.t,y=sh.a.y+(sh.b.y-sh.a.y)*sh.t;ctx.drawImage(glow,x-10,y-10,20,20);ctx.fillStyle='#9EF0FF';ctx.beginPath();ctx.arc(x,y,2,0,6.2832);ctx.fill();}
+    }
+    function stat(){ctx.clearRect(0,0,W,H);for(var a=0;a<nodes.length;a++){for(var b=a+1;b<nodes.length;b++){var p=nodes[a],q=nodes[b],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<LINK){ctx.strokeStyle='rgba(105,150,235,'+((1-d/LINK)*.38)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}}}for(var k=0;k<nodes.length;k++){var nn=nodes[k];ctx.drawImage(glow,nn.x-7,nn.y-7,14,14);}}
+    function start(){if(raf)cancelAnimationFrame(raf);if(reduce){stat();}else{last=0;raf=requestAnimationFrame(frame);}}
+    resize();start();
+    window.addEventListener('resize',function(){resize();if(reduce)stat();},{passive:true});
+    window.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+    window.addEventListener('mouseout',function(){mouse.x=-9999;mouse.y=-9999;});
+    document.addEventListener('visibilitychange',function(){if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=null;}}else start();});
+  })();
+
+  // ---------- rotating network globe ----------
+  (function(){
+    var cv=document.getElementById('sphere'); if(!cv)return; var ctx=cv.getContext('2d');
+    var W,H,RAD,ang=0,raf=null,pulses=[],plast=0;
+    function fib(n){var p=[],off=2/n,inc=Math.PI*(3-Math.sqrt(5));for(var i=0;i<n;i++){var y=i*off-1+off/2,r=Math.sqrt(Math.max(0,1-y*y)),phi=i*inc;p.push({x:Math.cos(phi)*r,y:y,z:Math.sin(phi)*r});}return p;}
+    var N=72, pts=fib(N), edges=[];
+    for(var i=0;i<N;i++){for(var j=i+1;j<N;j++){var dt=pts[i].x*pts[j].x+pts[i].y*pts[j].y+pts[i].z*pts[j].z;if(dt>0.8)edges.push([i,j]);}}
+    var tilt=0.5, cosT=Math.cos(tilt), sinT=Math.sin(tilt);
+    function resize(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);RAD=Math.min(W,H)*0.42;}
+    function proj(p,ca,sa){var x=p.x*ca-p.z*sa,z=p.x*sa+p.z*ca,y=p.y;var y2=y*cosT-z*sinT,z2=y*sinT+z*cosT;return{x:W/2+x*RAD,y:H/2+y2*RAD,d:z2};}
+    function mix(d){ // d in [-1,1] -> color front cyan, back violet
+      var t=(d+1)/2; var r=Math.round(79+(165-79)*(1-t)), g=Math.round(216+(107-216)*(1-t)), b=Math.round(230+(240-230)*(1-t));return [r,g,b];
+    }
+    function spawnPulse(){if(pulses.length>5||!edges.length)return;pulses.push({e:edges[(Math.random()*edges.length)|0],t:0,sp:.012+Math.random()*.014});}
+    function frame(ts){
+      raf=requestAnimationFrame(frame);ctx.clearRect(0,0,W,H);
+      var ca=Math.cos(ang),sa=Math.sin(ang);
+      var P=new Array(N);for(var i=0;i<N;i++)P[i]=proj(pts[i],ca,sa);
+      // equator ring
+      ctx.beginPath();for(var a=0;a<=64;a++){var th=a/64*Math.PI*2;var rp=proj({x:Math.cos(th),y:0,z:Math.sin(th)},ca,sa);if(a===0)ctx.moveTo(rp.x,rp.y);else ctx.lineTo(rp.x,rp.y);}ctx.strokeStyle='rgba(120,160,235,.16)';ctx.lineWidth=1;ctx.stroke();
+      // edges
+      for(var e=0;e<edges.length;e++){var p=P[edges[e][0]],q=P[edges[e][1]];var dd=(p.d+q.d)/2;var op=(dd+1)/2*0.42+0.04;var c=mix(dd);ctx.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+op+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
+      // nodes (sorted back-to-front)
+      var order=P.map(function(p,ix){return ix;}).sort(function(u,v){return P[u].d-P[v].d;});
+      for(var o=0;o<order.length;o++){var n=P[order[o]];var t=(n.d+1)/2;var sz=2+t*3.2;ctx.drawImage(glow,n.x-sz*2.4,n.y-sz*2.4,sz*4.8,sz*4.8);var c2=mix(n.d);ctx.fillStyle='rgba('+c2[0]+','+c2[1]+','+c2[2]+','+(0.55+t*0.45)+')';ctx.beginPath();ctx.arc(n.x,n.y,sz*0.55,0,6.2832);ctx.fill();}
+      // data pulses on edges
+      if(ts-plast>520){plast=ts;spawnPulse();}
+      for(var s=pulses.length-1;s>=0;s--){var pu=pulses[s];pu.t+=pu.sp;if(pu.t>=1){pulses.splice(s,1);continue;}var A=P[pu.e[0]],B=P[pu.e[1]];var x=A.x+(B.x-A.x)*pu.t,y=A.y+(B.y-A.y)*pu.t;ctx.drawImage(glow,x-9,y-9,18,18);ctx.fillStyle='#A8F2FF';ctx.beginPath();ctx.arc(x,y,1.9,0,6.2832);ctx.fill();}
+      ang+=0.0035;
+    }
+    function stat(){ctx.clearRect(0,0,W,H);var ca=Math.cos(0.6),sa=Math.sin(0.6);var P=new Array(N);for(var i=0;i<N;i++)P[i]=proj(pts[i],ca,sa);for(var e=0;e<edges.length;e++){var p=P[edges[e][0]],q=P[edges[e][1]];var dd=(p.d+q.d)/2;ctx.strokeStyle='rgba(120,160,235,'+((dd+1)/2*0.35+0.05)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}for(var k=0;k<N;k++){var n=P[k];var t=(n.d+1)/2;ctx.drawImage(glow,n.x-6,n.y-6,12,12);}}
+    function start(){if(raf)cancelAnimationFrame(raf);if(reduce){stat();}else raf=requestAnimationFrame(frame);}
+    resize();start();
+    window.addEventListener('resize',function(){resize();if(reduce)stat();},{passive:true});
+    document.addEventListener('visibilitychange',function(){if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=null;}}else start();});
+  })();
+
+  // ---------- card tilt + spotlight ----------
+  if(canHover && !reduce){
+    document.querySelectorAll('.tilt').forEach(function(card){
+      card.addEventListener('mousemove',function(e){
+        var r=card.getBoundingClientRect();
+        var px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+        card.style.transform='perspective(900px) rotateY('+((px-.5)*7)+'deg) rotateX('+((.5-py)*7)+'deg) translateZ(0)';
+        card.style.setProperty('--mx',(px*100)+'%'); card.style.setProperty('--my',(py*100)+'%');
+      });
+      card.addEventListener('mouseleave',function(){ card.style.transform=''; });
+    });
+  }
+})();
+</script>
+</body>
+</html>
